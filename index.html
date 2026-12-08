@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DARE Ring Filter</title>
+<meta name="claude:search" content="A green and blue photo filter that wraps the letters DARE in a ring around the person in a picture. Upload or take a photo, the page finds the person and the letters orbit them, passing behind and in front of the body. Adjust height, width, tilt, size, font, colour and spin, then save the finished image. Like a Snapchat or Instagram AR lens, but for still photos.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hind:wght@400;500;600;700&family=Anton&family=Pacifico&display=swap" rel="stylesheet">
+<style>
+/* VOICE: warm, hopeful, accessible; a children's hospital campaign
+   IDEA: the hospital's green wave band framing a photo card
+   PICTURE: the live canvas, the photo with letters orbiting
+   COLOUR and TYPE: brand greens #469E44/#54B948, blue #007DC3, red #DC0030 kept for donate-style accents; Hind throughout
+   LAYOUT: phone: title, canvas, controls; wide: canvas left, controls right */
+:root{color-scheme:light dark;--bg:light-dark(#f7f7f7,#161515);--ink:light-dark(#2e2b2b,#f2f0f0);--card:light-dark(#fff,#211f1f);--line:light-dark(#e2e0e0,#3a3636);--green:#469e44;--leaf:#54b948;--blue:#007dc3;--btn:light-dark(#2f7a2e,#54b948);--btnink:light-dark(#fff,#0f1a0f);--red:var(--btn);--head:light-dark(#469e44,#6cc760);--mute:light-dark(#615d5d,#b5b0b0)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Hind,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(16px,3vw,40px) max(4vw,14px)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+.wave{background:var(--green);position:relative;height:clamp(70px,10vw,120px)}
+.wave svg{position:absolute;left:0;bottom:-1px;width:100%;height:60%;display:block}
+.top{max-width:1240px;margin:calc(-1*clamp(56px,8vw,96px)) auto 0;position:relative}
+.hero{background:var(--card);border-radius:4px;padding:clamp(18px,3vw,32px);box-shadow:0 6px 24px -14px #0005}
+h1{font:700 clamp(30px,5vw,44px)/1.08 Hind,sans-serif;margin:0;color:var(--head);text-wrap:balance}
+h1 b{color:var(--blue);font-weight:700}
+.top p{margin:6px 0 0;color:var(--ink);max-width:60ch}
+</style>
+<div class="wave" aria-hidden="true"><svg viewBox="0 0 1440 100" preserveAspectRatio="none"><path d="M0 60 C 360 110 720 0 1080 40 S 1440 70 1440 70 V100 H0Z" fill="var(--bg)"/></svg></div>
+<header class="band top"><div class="hero"><h1>Show up with a <b>DARE</b> ring</h1><p>Choose or take a photo. The letters circle around you, passing behind and in front.</p></div></header>
+
+<style>
+.app{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:24px;max-width:1240px;margin:auto;align-items:start}
+@media(max-width:820px){.app{grid-template-columns:minmax(0,1fr)}}
+.stage{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px;position:relative;box-shadow:0 10px 30px -18px #0006}
+.stage canvas{display:block;max-width:100%;max-height:68vh;width:auto;height:auto;margin:auto;border-radius:10px;touch-action:none;cursor:crosshair}
+.status{font-size:14px;color:var(--mute);padding:8px 4px 2px;min-height:1.5em}
+.status.warn{color:var(--red)}
+.panel{display:grid;gap:16px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.btn{font:600 17px Hind,sans-serif;min-height:48px;padding:0 20px;border-radius:6px;border:1.5px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn.primary{background:var(--btn);border-color:var(--btn);color:var(--btnink);flex:1 1 100%}
+.btn:focus-visible,input:focus-visible,.seg button:focus-visible,.sw:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.grp{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:16px;display:grid;gap:12px}
+.lab{font-size:14px;font-weight:600;color:var(--mute);display:flex;justify-content:space-between}
+.seg{display:flex;border:1.5px solid var(--line);border-radius:12px;overflow:hidden}
+.seg button{flex:1;min-height:44px;border:0;background:transparent;color:var(--ink);font:500 16px Hind,sans-serif;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--btn);color:var(--btnink)}
+.sw{width:40px;height:40px;border-radius:50%;border:3px solid var(--card);box-shadow:0 0 0 1.5px var(--line);cursor:pointer}
+.sw[aria-pressed=true]{box-shadow:0 0 0 3px var(--ink)}
+input[type=range]{width:100%;accent-color:var(--red);height:28px}
+input[type=text]{font:700 22px Hind,sans-serif;letter-spacing:.08em;width:100%;min-height:48px;padding:0 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);text-transform:uppercase}
+.tog{display:flex;align-items:center;gap:10px;font-size:15px;min-height:44px;cursor:pointer}
+.tog input{width:22px;height:22px;accent-color:var(--red)}
+.hint{font-size:14px;color:var(--mute);margin:0}
+</style>
+<main class="band app" style="padding-top:20px">
+ <section class="stage"><canvas id="cv" width="900" height="1125" aria-label="Photo with DARE letters around the person"></canvas><div id="status" class="status">Sample photo shown. Pick your own to try it.</div></section>
+ <section class="panel">
+  <div class="row">
+   <label class="btn primary">Add a photo<input type="file" accept="image/*" id="file" hidden></label>
+   <button class="btn" id="save">Save photo</button>
+   <button class="btn" id="gif">Save animation</button>
+  </div>
+  <div class="grp">
+   <div class="lab"><span>Letters</span></div>
+   <input type="text" id="text" value="DARE" maxlength="10" aria-label="Letters">
+   <div class="seg" id="font"><button data-v="Hind" aria-pressed="true" style="font-family:Hind,sans-serif;font-weight:700">Brand</button><button data-v="Anton" style="font-family:Anton,Impact,sans-serif">Tall</button><button data-v="Pacifico" style="font-family:Pacifico,cursive">Script</button></div>
+   <div class="row" id="colors"></div>
+   <div class="seg" id="style"><button data-v="solid" aria-pressed="true">Sticker</button><button data-v="neon">Neon</button><button data-v="chrome">Chrome</button></div>
+  </div>
+  <div class="grp">
+   <label class="tog"><input type="checkbox" id="spin" checked> Spin the ring</label>
+   <label class="tog"><input type="checkbox" id="rep"> Repeat the word around the ring</label>
+   <div><div class="lab"><span>Turn</span><span id="rotv"></span></div><input type="range" id="rot" min="0" max="360" step="1" value="0"></div>
+   <div><div class="lab"><span>Height on body</span></div><input type="range" data-k="h" min="0.05" max="0.95" step="0.01" value="0.42"></div>
+   <div><div class="lab"><span>Ring width</span></div><input type="range" data-k="w" min="0.5" max="1.8" step="0.01" value="1"></div>
+   <div><div class="lab"><span>Tilt</span></div><input type="range" data-k="tilt" min="-35" max="35" step="1" value="-8"></div>
+   <div><div class="lab"><span>Letter size</span></div><input type="range" data-k="size" min="0.5" max="1.8" step="0.01" value="1"></div>
+   <p class="hint">Drag on the photo to move the ring. <button class="btn" id="reset" style="min-height:36px;padding:0 12px;font-size:14px;margin-left:6px">Reset</button></p>
+  </div>
+ </section>
+</main>
+
+<style>
+.out{position:fixed;inset:0;background:#000d;display:grid;place-items:center;padding:16px;z-index:9}
+.out[hidden]{display:none}
+.out .box{display:grid;gap:12px;justify-items:center;max-width:100%}
+.out img{max-width:100%;max-height:74vh;border-radius:12px}
+.out p{color:#fff;margin:0;text-align:center}
+.out .btn{color:#fff;border-color:#fff;background:transparent}
+</style>
+<div class="out" id="out" hidden><div class="box"><img id="outImg" alt="Your DARE photo"><p id="outMsg">Press and hold the image to save or share it (right-click on a computer).</p><button class="btn" id="done">Done</button></div></div>
+
+<script src="selfie_segmentation.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const cv=$('cv'),ctx=cv.getContext('2d');
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const DEF={h:.42,w:1,tilt:-8,size:1};
+const st={text:'DARE',rep:false,rot:Math.PI/2,font:'Hind',color:'#f9b944',style:'solid',spin:!reduce,cx:null,cy:null,...DEF};
+const COLORS=['#f9b944','#007dc3','#54b948','#dc0030','#ffffff','#2e2b2b'];
+let W=900,H=1125,img=null,person=null,box=null,seg=null;
+const status=(t,w)=>{$('status').textContent=t;$('status').className='status'+(w?' warn':'')};
+const mk=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
+
+function demo(){
+ W=900;H=1125;const bg=mk(W,H),g=bg.getContext('2d');
+ const gr=g.createLinearGradient(0,0,0,H);gr.addColorStop(0,'#cfe9f7');gr.addColorStop(1,'#e6f4e2');g.fillStyle=gr;g.fillRect(0,0,W,H);
+ const m=mk(W,H),k=m.getContext('2d');const pg=k.createLinearGradient(0,300,0,H);pg.addColorStop(0,'#4a4545');pg.addColorStop(1,'#2e2b2b');k.fillStyle=pg;
+ k.beginPath();k.ellipse(450,390,130,160,0,0,7);k.fill();k.fillRect(395,500,110,170);
+ k.beginPath();k.moveTo(110,H);k.bezierCurveTo(110,720,290,650,450,650);k.bezierCurveTo(610,650,790,720,790,H);k.fill();
+ g.drawImage(m,0,0);img=bg;person=m;box={x:110,y:230,w:680,h:H-230};fit();
+}
+function fit(){cv.width=W;cv.height=H}
+
+function seq(){const t=[...(st.text.trim()||'DARE').toUpperCase()];return st.rep?[...t,'•',...t,'•']:[...t,' ',' ']}
+function ring(){
+ const s=seq(),n=s.length,step=2*Math.PI/n,t=st.tilt*Math.PI/180;
+ const cx=st.cx??box.x+box.w/2,cy=st.cy??box.y+box.h*st.h,rx=Math.min(box.w*.62*st.w,W*.9),ry=rx*.24;
+ const base=Math.min(W,H)*.15*st.size*Math.min(1,8/n);
+ return s.map((ch,i)=>{const a=st.rot+i*step,c=Math.cos(a),sn=Math.sin(a),x0=-rx*c,y0=ry*sn;
+  return{ch,d:sn,face:Math.abs(sn),x:cx+x0*Math.cos(t)-y0*Math.sin(t),y:cy+x0*Math.sin(t)+y0*Math.cos(t),t,fs:base*(1+.22*sn)}}).filter(o=>o.ch.trim());
+}
+function letter(o){
+ ctx.save();ctx.translate(o.x,o.y);ctx.rotate(o.t);ctx.scale(.25+.75*o.face,1);
+ ctx.font=`${st.font==='Hind'?'700 ':''}${o.fs}px "${st.font}", ${st.font==='Pacifico'?'cursive':'sans-serif'}`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';
+ ctx.globalAlpha=o.d<0?.88:1;const c=st.color;
+ if(st.style==='neon'){ctx.shadowColor=c;ctx.shadowBlur=o.fs*.35;ctx.lineWidth=o.fs*.09;ctx.strokeStyle=c;ctx.strokeText(o.ch,0,0);ctx.fillStyle='#fff';ctx.fillText(o.ch,0,0);ctx.shadowBlur=o.fs*.6;ctx.fillText(o.ch,0,0)}
+ else if(st.style==='chrome'){const g=ctx.createLinearGradient(0,-o.fs/2,0,o.fs/2);g.addColorStop(0,'#fff');g.addColorStop(.45,c);g.addColorStop(.55,'#1a1a1a');g.addColorStop(1,c);
+  ctx.shadowColor='#0007';ctx.shadowBlur=o.fs*.12;ctx.shadowOffsetY=o.fs*.05;ctx.lineWidth=o.fs*.06;ctx.strokeStyle='#fff';ctx.strokeText(o.ch,0,0);ctx.shadowColor='transparent';ctx.fillStyle=g;ctx.fillText(o.ch,0,0)}
+ else{ctx.shadowColor='#0008';ctx.shadowBlur=o.fs*.15;ctx.shadowOffsetY=o.fs*.06;ctx.lineWidth=o.fs*.14;ctx.strokeStyle=c==='#ffffff'?'#2e2b2b':'#fff';ctx.strokeText(o.ch,0,0);ctx.shadowColor='transparent';ctx.fillStyle=c;ctx.fillText(o.ch,0,0)}
+ ctx.restore();
+}
+function draw(){
+ ctx.clearRect(0,0,W,H);ctx.drawImage(img,0,0,W,H);
+ const it=ring();it.filter(o=>o.d<0).sort((a,b)=>a.d-b.d).forEach(letter);
+ if(person)ctx.drawImage(person,0,0,W,H);
+ it.filter(o=>o.d>=0).sort((a,b)=>a.d-b.d).forEach(letter);
+ $('rotv').textContent=Math.round(((st.rot*180/Math.PI)%360+360)%360)+'°';
+}
+let last=performance.now();
+function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(st.spin)st.rot-=dt*.7;if(img)draw();requestAnimationFrame(loop)}
+
+function getSeg(){if(seg)return seg;if(!window.SelfieSegmentation)throw new Error('lib');seg=new SelfieSegmentation({locateFile:f=>f});seg.setOptions({modelSelection:0,selfieMode:false});return seg}
+function segment(c){return new Promise((res,rej)=>{let s;try{s=getSeg()}catch(e){return rej(e)}
+ const to=setTimeout(()=>rej(new Error('timeout')),30000);
+ s.onResults(r=>{clearTimeout(to);try{build(r.segmentationMask,c);res()}catch(e){rej(e)}});
+ s.send({image:c}).catch(e=>{clearTimeout(to);rej(e)})})}
+function build(mask,c){
+ const m=mk(W,H),k=m.getContext('2d',{willReadFrequently:true});k.drawImage(mask,0,0,W,H);
+ const md=k.getImageData(0,0,W,H).data;let am=false;for(let i=3;i<md.length;i+=4*97)if(md[i]<250){am=true;break}
+ const pd=c.getContext('2d').getImageData(0,0,W,H),p=pd.data;let x0=W,y0=H,x1=0,y1=0,n=0;
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=(y*W+x)*4,v=am?md[i+3]:md[i];p[i+3]=v;
+  if(v>140&&!(x%3)&&!(y%3)){n++;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}}
+ if(n<60)throw new Error('nobody');
+ const pc=mk(W,H);pc.getContext('2d').putImageData(pd,0,0);person=pc;box={x:x0,y:y0,w:x1-x0,h:y1-y0};
+}
+
+$('file').onchange=async e=>{
+ const f=e.target.files[0];if(!f)return;e.target.value='';
+ const im=new Image();im.src=URL.createObjectURL(f);try{await im.decode()}catch{return status('That file could not be opened as a photo.',true)}
+ const s=Math.min(1,1600/Math.max(im.naturalWidth,im.naturalHeight));W=Math.round(im.naturalWidth*s);H=Math.round(im.naturalHeight*s);
+ const c=mk(W,H);c.getContext('2d').drawImage(im,0,0,W,H);img=c;person=null;box={x:W*.2,y:H*.12,w:W*.6,h:H*.88};st.cx=st.cy=null;fit();
+ status('Finding you in the photo…');
+ try{await segment(c);status('Got you. Drag on the photo to move the ring.')}
+ catch(err){person=null;status(err.message==='nobody'?'No person found, so the letters sit on top. Drag to place the ring.':'Person detection did not load here, so the letters sit on top. Drag to place the ring.',true)}
+};
+
+function pt(e){const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height]}
+let drag=false;
+cv.onpointerdown=e=>{drag=true;cv.setPointerCapture(e.pointerId);[st.cx,st.cy]=pt(e)};
+cv.onpointermove=e=>{if(drag)[st.cx,st.cy]=pt(e)};
+cv.onpointerup=cv.onpointercancel=()=>drag=false;
+
+document.querySelectorAll('[data-k]').forEach(r=>r.oninput=()=>{st[r.dataset.k]=+r.value;if(r.dataset.k==='h')st.cx=st.cy=null});
+$('rot').oninput=e=>{st.spin=false;$('spin').checked=false;st.rot=+e.target.value*Math.PI/180};
+$('spin').onchange=e=>st.spin=e.target.checked;
+$('rep').onchange=e=>st.rep=e.target.checked;
+$('text').oninput=e=>{st.text=e.target.value.replace(/\s+/g,'')};
+const segs=(id,key)=>$(id).querySelectorAll('button').forEach(b=>b.onclick=()=>{st[key]=b.dataset.v;$(id).querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b))});
+segs('font','font');segs('style','style');
+$('colors').innerHTML=COLORS.map(c=>`<button class="sw" style="background:${c}" data-c="${c}" aria-label="Colour ${c}" aria-pressed="${c===st.color}"></button>`).join('');
+$('colors').querySelectorAll('.sw').forEach(b=>b.onclick=()=>{st.color=b.dataset.c;$('colors').querySelectorAll('.sw').forEach(x=>x.setAttribute('aria-pressed',x===b))});
+$('reset').onclick=()=>{Object.assign(st,DEF,{cx:null,cy:null});document.querySelectorAll('[data-k]').forEach(r=>r.value=DEF[r.dataset.k])};
+$('save').onclick=()=>{st.spin=false;$('spin').checked=false;draw();$('outImg').src=cv.toDataURL('image/jpeg',.92);$('outMsg').textContent='Press and hold the image to save or share it (right-click on a computer).';$('out').hidden=false};
+let busy=false;
+$('gif').onclick=async()=>{
+ if(busy)return;busy=true;const was=st.spin,r0=st.rot,b=$('gif');st.spin=false;
+ try{
+  const {GIFEncoder,quantize,applyPalette}=await import('./gifenc.mjs');
+  const sc=Math.min(1,480/Math.max(W,H)),gw=Math.round(W*sc),gh=Math.round(H*sc);
+  const g=mk(gw,gh),gc=g.getContext('2d',{willReadFrequently:true}),enc=GIFEncoder(),N=40;
+  for(let f=0;f<N;f++){
+   st.rot=r0-f*2*Math.PI/N;draw();gc.drawImage(cv,0,0,gw,gh);
+   const d=gc.getImageData(0,0,gw,gh).data,pal=quantize(d,256),idx=applyPalette(d,pal);
+   enc.writeFrame(idx,gw,gh,{palette:pal,delay:75});
+   b.textContent='Making… '+Math.round((f+1)/N*100)+'%';await new Promise(r=>setTimeout(r,0));
+  }
+  enc.finish();
+  const url=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(new Blob([enc.bytes()],{type:'image/gif'}))});
+  $('outImg').src=url;$('outMsg').textContent='Press and hold the animation to save or share it as a GIF (right-click on a computer).';$('out').hidden=false;
+ }catch(e){status('The animation could not be made on this device. Try Save photo instead.',true)}
+ finally{b.textContent='Save animation';st.rot=r0;st.spin=was;busy=false}
+};
+$('done').onclick=()=>$('out').hidden=true;
+$('spin').checked=st.spin;
+
+demo();
+Promise.all(['700 40px "Hind"','40px "Anton"','40px "Pacifico"'].map(f=>document.fonts.load(f))).catch(()=>{}).finally(()=>requestAnimationFrame(loop));
+try{getSeg().initialize?.()}catch{}
+}
+</script>
+</body></html>
