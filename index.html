@@ -28,7 +28,7 @@ h1 b{color:var(--blue);font-weight:700}
 .top p{margin:6px 0 0;color:var(--ink);max-width:60ch}
 </style>
 <div class="wave" aria-hidden="true"><svg viewBox="0 0 1440 100" preserveAspectRatio="none"><path d="M0 60 C 360 110 720 0 1080 40 S 1440 70 1440 70 V100 H0Z" fill="var(--bg)"/></svg></div>
-<header class="band top"><div class="hero"><h1>Show up with a <b>DARE</b> ring</h1><p>Choose or take a photo. The letters circle around you, passing behind and in front.</p></div></header>
+<header class="band top"><div class="hero"><h1>Show up with a <b>DARE</b> ring</h1><p>Add a photo or use your camera. The letters circle around you, passing behind and in front.</p></div></header>
 
 <style>
 .app{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:24px;max-width:1240px;margin:auto;align-items:start}
@@ -40,7 +40,11 @@ h1 b{color:var(--blue);font-weight:700}
 .panel{display:grid;gap:16px}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .btn{font:600 17px Hind,sans-serif;min-height:48px;padding:0 20px;border-radius:6px;border:1.5px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px}
-.btn.primary{background:var(--btn);border-color:var(--btn);color:var(--btnink);flex:1 1 100%}
+.btn.primary{background:var(--btn);border-color:var(--btn);color:var(--btnink);flex:1 1 40%}
+.liveBar{display:none;gap:10px;flex-wrap:wrap;padding-top:10px}
+body.live .liveBar{display:flex}
+body.live #cam{display:none}
+.btn.shutter{flex:1 1 100%;font-size:19px;min-height:56px}
 .btn:focus-visible,input:focus-visible,.seg button:focus-visible,.sw:focus-visible{outline:3px solid var(--red);outline-offset:2px}
 .grp{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:16px;display:grid;gap:12px}
 .lab{font-size:14px;font-weight:600;color:var(--mute);display:flex;justify-content:space-between}
@@ -56,10 +60,11 @@ input[type=text]{font:700 22px Hind,sans-serif;letter-spacing:.08em;width:100%;m
 .hint{font-size:14px;color:var(--mute);margin:0}
 </style>
 <main class="band app" style="padding-top:20px">
- <section class="stage"><canvas id="cv" width="900" height="1125" aria-label="Photo with DARE letters around the person"></canvas><div id="status" class="status">Sample photo shown. Pick your own to try it.</div></section>
+ <section class="stage"><canvas id="cv" width="900" height="1125" aria-label="Photo with DARE letters around the person"></canvas><div class="liveBar"><button class="btn primary shutter" id="snap">Take photo</button><button class="btn" id="flip">Switch camera</button><button class="btn" id="stopCam">Cancel</button></div><div id="status" class="status">Sample photo shown. Add a photo or use your camera.</div></section>
  <section class="panel">
   <div class="row">
    <label class="btn primary">Add a photo<input type="file" accept="image/*" id="file" hidden></label>
+   <button class="btn primary" id="cam">Use camera</button>
    <button class="btn" id="save">Save photo</button>
    <button class="btn" id="gif">Save animation</button>
   </div>
@@ -142,7 +147,41 @@ function draw(){
  $('rotv').textContent=Math.round(((st.rot*180/Math.PI)%360+360)%360)+'°';
 }
 let last=performance.now();
-function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(st.spin)st.rot-=dt*.7;if(img)draw();requestAnimationFrame(loop)}
+function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(st.spin)st.rot-=dt*.7;if(live)liveStep();if(img)draw();requestAnimationFrame(loop)}
+let live=null;
+function liveStep(){
+ const v=live.v;if(v.readyState<2)return;const g=img.getContext('2d');g.save();if(live.mirror){g.translate(W,0);g.scale(-1,1)}g.drawImage(v,0,0,W,H);g.restore();
+ if(!live.busy&&seg){live.busy=true;const L=live;seg.send({image:img}).catch(()=>{L.busy=false})}
+}
+function onLive(r){
+ if(!live)return;live.busy=false;
+ const pc=live.pc,k=pc.getContext('2d');k.globalCompositeOperation='source-over';k.clearRect(0,0,W,H);k.drawImage(r.segmentationMask,0,0,W,H);k.globalCompositeOperation='source-in';k.drawImage(r.image,0,0,W,H);k.globalCompositeOperation='source-over';person=pc;
+ const sm=live.sm,x=sm.getContext('2d',{willReadFrequently:true}),sw=sm.width,sh=sm.height;x.clearRect(0,0,sw,sh);x.drawImage(r.segmentationMask,0,0,sw,sh);
+ const d=x.getImageData(0,0,sw,sh).data;let x0=sw,y0=sh,x1=-1,y1=-1;
+ for(let y=0;y<sh;y++)for(let xx=0;xx<sw;xx++)if(d[(y*sw+xx)*4+3]>128){if(xx<x0)x0=xx;if(xx>x1)x1=xx;if(y<y0)y0=y;if(y>y1)y1=y}
+ if(x1<0)return;const f=W/sw,nb={x:x0*f,y:y0*f,w:(x1-x0+1)*f,h:(y1-y0+1)*f},a=.25;
+ box=live.seen?{x:box.x+(nb.x-box.x)*a,y:box.y+(nb.y-box.y)*a,w:box.w+(nb.w-box.w)*a,h:box.h+(nb.h-box.h)*a}:nb;live.seen=true;
+}
+function stopCam(){if(!live)return;live.stream.getTracks().forEach(t=>t.stop());live=null;document.body.classList.remove('live')}
+async function startCam(facing){
+ stopCam();
+ if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)return status('This browser does not allow camera access. Use Add a photo instead.',true);
+ status('Starting camera…');
+ let stream;
+ try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing,width:{ideal:1280},height:{ideal:960}},audio:false})}
+ catch(e){return status(e.name==='NotAllowedError'?'Camera permission was blocked. Allow camera access for this site in your browser settings, or use Add a photo.':'No camera could be opened here. Use Add a photo instead.',true)}
+ const v=document.createElement('video');v.playsInline=true;v.muted=true;v.srcObject=stream;try{await v.play()}catch{}
+ if(!v.videoWidth)await new Promise(r=>v.onloadedmetadata=r);
+ const sc=Math.min(1,960/Math.max(v.videoWidth,v.videoHeight));W=Math.round(v.videoWidth*sc);H=Math.round(v.videoHeight*sc);fit();
+ img=mk(W,H);person=null;st.cx=st.cy=null;box={x:W*.25,y:H*.1,w:W*.5,h:H*.9};
+ live={stream,v,facing,mirror:facing==='user',busy:false,seen:false,pc:mk(W,H),sm:mk(64,Math.max(1,Math.round(64*H/W)))};
+ try{getSeg().onResults(onLive)}catch{status('Person detection did not load, so the letters sit on top. Drag to place the ring.',true)}
+ document.body.classList.add('live');status('Camera on. Strike a pose and tap Take photo.');
+}
+function snap(){
+ if(!live)return;const im=mk(W,H);im.getContext('2d').drawImage(img,0,0);const had=!!person,pc=mk(W,H);if(had)pc.getContext('2d').drawImage(person,0,0);
+ stopCam();img=im;person=had?pc:null;status('Photo taken. Save it, or tap Use camera to try again.');
+}
 
 function getSeg(){if(seg)return seg;if(!window.SelfieSegmentation)throw new Error('lib');seg=new SelfieSegmentation({locateFile:f=>f});seg.setOptions({modelSelection:0,selfieMode:false});return seg}
 function segment(c){return new Promise((res,rej)=>{let s;try{s=getSeg()}catch(e){return rej(e)}
@@ -160,7 +199,7 @@ function build(mask,c){
 }
 
 $('file').onchange=async e=>{
- const f=e.target.files[0];if(!f)return;e.target.value='';
+ const f=e.target.files[0];if(!f)return;stopCam();e.target.value='';
  const im=new Image();im.src=URL.createObjectURL(f);try{await im.decode()}catch{return status('That file could not be opened as a photo.',true)}
  const s=Math.min(1,1600/Math.max(im.naturalWidth,im.naturalHeight));W=Math.round(im.naturalWidth*s);H=Math.round(im.naturalHeight*s);
  const c=mk(W,H);c.getContext('2d').drawImage(im,0,0,W,H);img=c;person=null;box={x:W*.2,y:H*.12,w:W*.6,h:H*.88};st.cx=st.cy=null;fit();
@@ -185,10 +224,10 @@ segs('font','font');segs('style','style');
 $('colors').innerHTML=COLORS.map(c=>`<button class="sw" style="background:${c}" data-c="${c}" aria-label="Colour ${c}" aria-pressed="${c===st.color}"></button>`).join('');
 $('colors').querySelectorAll('.sw').forEach(b=>b.onclick=()=>{st.color=b.dataset.c;$('colors').querySelectorAll('.sw').forEach(x=>x.setAttribute('aria-pressed',x===b))});
 $('reset').onclick=()=>{Object.assign(st,DEF,{cx:null,cy:null});document.querySelectorAll('[data-k]').forEach(r=>r.value=DEF[r.dataset.k])};
-$('save').onclick=()=>{st.spin=false;$('spin').checked=false;draw();$('outImg').src=cv.toDataURL('image/jpeg',.92);$('outMsg').textContent='Press and hold the image to save or share it (right-click on a computer).';$('out').hidden=false};
+$('save').onclick=()=>{if(live)snap();st.spin=false;$('spin').checked=false;draw();$('outImg').src=cv.toDataURL('image/jpeg',.92);$('outMsg').textContent='Press and hold the image to save or share it (right-click on a computer).';$('out').hidden=false};
 let busy=false;
 $('gif').onclick=async()=>{
- if(busy)return;busy=true;const was=st.spin,r0=st.rot,b=$('gif');st.spin=false;
+ if(busy)return;if(live)snap();busy=true;const was=st.spin,r0=st.rot,b=$('gif');st.spin=false;
  try{
   const {GIFEncoder,quantize,applyPalette}=await import('./gifenc.mjs');
   const sc=Math.min(1,480/Math.max(W,H)),gw=Math.round(W*sc),gh=Math.round(H*sc);
@@ -206,6 +245,10 @@ $('gif').onclick=async()=>{
  finally{b.textContent='Save animation';st.rot=r0;st.spin=was;busy=false}
 };
 $('done').onclick=()=>$('out').hidden=true;
+$('cam').onclick=()=>startCam('user');
+$('snap').onclick=snap;
+$('flip').onclick=()=>live&&startCam(live.facing==='user'?'environment':'user');
+$('stopCam').onclick=()=>{stopCam();demo();status('Sample photo shown. Add a photo or use your camera.')};
 $('spin').checked=st.spin;
 
 demo();
