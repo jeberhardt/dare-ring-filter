@@ -13,6 +13,7 @@
    LAYOUT: phone: title, canvas, controls; wide: canvas left, controls right */
 :root{color-scheme:light dark;--bg:light-dark(#f7f7f7,#161515);--ink:light-dark(#2e2b2b,#f2f0f0);--card:light-dark(#fff,#211f1f);--line:light-dark(#e2e0e0,#3a3636);--green:#469e44;--leaf:#54b948;--blue:#007dc3;--btn:light-dark(#2f7a2e,#54b948);--btnink:light-dark(#fff,#0f1a0f);--red:var(--btn);--head:light-dark(#469e44,#6cc760);--mute:light-dark(#615d5d,#b5b0b0)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+@supports not (color:light-dark(#000,#fff)){:root{color-scheme:light;--bg:#f7f7f7;--ink:#2e2b2b;--card:#fff;--line:#e2e0e0;--btn:#2f7a2e;--btnink:#fff;--head:#469e44;--mute:#615d5d}}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Hind,system-ui,sans-serif;overflow-x:clip}
 .band{padding:clamp(16px,3vw,40px) max(4vw,14px)}
