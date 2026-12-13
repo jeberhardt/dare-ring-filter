@@ -5,7 +5,7 @@ A browser-based photo filter that places the hand-drawn letters **D A / R E** ar
 ## Versions
 
 - **Current (V2):** https://jeberhardt.github.io/dare-ring-filter/ (static letters locked to the subject)
-- **V1:** https://jeberhardt.github.io/dare-ring-filter/v1/ (spinning ring, frozen; git tag `v1`)
+- **V1:** https://jeberhardt.github.io/dare-ring-filter/v1/ (spinning ring, frozen)
 
 Each previous version lives in its own folder so it stays viewable.
 
