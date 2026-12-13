@@ -1,0 +1,19 @@
+{
+  "name": "DARE palette (for designers)",
+  "colors": [
+    {"label": "Alex image", "hex": "#23DEEA", "name": "Turquoise"},
+    {"label": "Rehan image", "hex": "#0B2EAA", "name": "Royal blue"},
+    {"label": "Sheriauna image", "hex": "#6E4CD7", "name": "Violet"},
+    {"label": "Nathaniel image", "hex": "#FA92B5", "name": "Pink"},
+    {"label": "Maverick image", "hex": "#DC276C", "name": "Raspberry"},
+    {"label": "Ethan image", "hex": "#FF5639", "name": "Coral"},
+    {"label": "Angelo image", "hex": "#F7C023", "name": "Yellow"}
+  ],
+  "letterArtColors": {
+    "turquoise": "#23DEEA",
+    "purple": "#91288D",
+    "orange": "#F58423",
+    "green": "#53BB50",
+    "blue": "#087FC3"
+  }
+}
