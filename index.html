@@ -75,7 +75,7 @@ input[type=range]{width:100%;accent-color:var(--btn);height:28px}
   </div>
   <div class="grp">
    <label class="tog"><input type="checkbox" id="behind" checked> Put D and A behind me</label>
-   <div><div class="lab">Letter size</div><input type="range" data-k="size" min="0.5" max="1.8" step="0.01" value="1" aria-label="Letter size"></div>
+   <div><div class="lab">Letter size</div><input type="range" data-k="size" min="0.4" max="1.5" step="0.01" value="1" aria-label="Letter size"></div>
    <div><div class="lab">Spread</div><input type="range" data-k="spread" min="0.6" max="1.6" step="0.01" value="1" aria-label="Spread"></div>
    <div><div class="lab">Gap between rows</div><input type="range" data-k="gap" min="0.6" max="1.6" step="0.01" value="1" aria-label="Gap between rows"></div>
    <p class="hint">Drag on the photo to nudge the letters. <button class="btn" id="reset" style="min-height:40px;padding:0 14px;font-size:15px">Reset</button></p>
@@ -129,10 +129,13 @@ function tint(){
  tinted={};for(const k of 'dare'){const m=masks[k];if(!m)continue;const c=mk(m.width,m.height),g=c.getContext('2d');
   g.drawImage(m,0,0);g.globalCompositeOperation='source-in';g.fillStyle=st.color;g.fillRect(0,0,c.width,c.height);tinted[k]=c}
 }
+// Layout from the campaign stills: big letters in a staggered 2x2 grid, in head-width units
+// measured from the top of the head. x = sideways offset, y = drop from the top of the head.
+const LAYOUT={d:[-1.4,.25],a:[1.3,.6],r:[-1.15,2.4],e:[.95,2.95]},LH=2.0;
 function place(){
- const a=anc||{cx:W/2,top:H*.18,hw:W*.28},u=a.hw*st.size,cx=a.cx+st.dx,top=a.top+st.dy,L=u*1.15;
- const sx=1.15*u*st.spread,rowY=top+u*.35,botY=rowY+2.0*u*st.gap;
- return{d:[cx-sx,rowY,L],a:[cx+sx,rowY,L],r:[cx-sx*1.08,botY,L],e:[cx+sx*1.08,botY,L]};
+ const a=anc||{cx:W/2,top:H*.2,hw:W*.22},u=Math.min(a.hw,W/4.4)*st.size,cx=a.cx+st.dx,top=a.top+st.dy,p={};
+ for(const k in LAYOUT){const [x,y]=LAYOUT[k];p[k]=[cx+x*u*st.spread,top+(y<1?y:.2+(y-.2)*st.gap)*u,LH*u]}
+ return p;
 }
 function drawLetter(k,p){const t=tinted&&tinted[k];if(!t)return;const [x,y,h]=p[k],w=h*t.width/t.height;ctx.drawImage(t,x-w/2,y-h/2,w,h)}
 function draw(){
