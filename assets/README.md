@@ -26,6 +26,6 @@ Transparent PNGs, about 3355 × 4393 px, with the letters laid out D A / R E.
 | Ethan image | #FF5639 |
 | Angelo image | #F7C023 |
 
-## Creative reference (`reference/`)
+## Creative reference
 
-`HB25_TWD_Stills_Sheriauna-3_1080x1620px.png` is the campaign still used as the reference for letter size and placement: a staggered 2 × 2 grid spanning the frame width, D and A behind the head and raised arms, R and E in front of the body. The letters in this still are violet #6E4CD7 (the "Sheriauna image" palette colour).
+Letter size and placement follow a campaign still, which is not kept in this repo: a staggered 2 × 2 grid spanning the frame width, D and A behind the head and raised arms, R and E in front of the body. The letters in that still are violet #6E4CD7 (the "Sheriauna image" palette colour).
