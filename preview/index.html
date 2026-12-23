@@ -41,6 +41,10 @@ h1 b{color:var(--blue);font-weight:700}
 .status.warn{color:#b3261e}
 .panel{display:grid;gap:16px}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.row.phone #save,.row.phone #share{flex:1 1 40%}
+#socials[hidden],#share[hidden]{display:none}
+.soc{display:flex;flex-wrap:wrap;gap:8px}
+.soc .btn{flex:1 1 110px;min-height:44px;padding:0 12px;font-size:15px}
 .btn{font:600 17px Hind,sans-serif;min-height:48px;padding:0 20px;border-radius:6px;border:1.5px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px}
 .btn.primary{background:var(--btn);border-color:var(--btn);color:var(--btnink);flex:1 1 40%}
 .btn.wide{flex:1 1 100%}
@@ -69,6 +73,18 @@ input[type=range]{width:100%;accent-color:var(--btn);height:28px}
    <label class="btn primary">Add a photo<input type="file" accept="image/*" id="file" hidden></label>
    <button class="btn primary" id="cam">Use camera</button>
    <button class="btn wide" id="save">Save photo</button>
+   <button class="btn" id="share" hidden>Share</button>
+  </div>
+  <div class="grp" id="socials" hidden>
+   <div class="lab">Share to</div>
+   <div class="soc">
+    <button class="btn" data-net="instagram">Instagram</button>
+    <button class="btn" data-net="tiktok">TikTok</button>
+    <button class="btn" data-net="whatsapp">WhatsApp</button>
+    <button class="btn" data-net="facebook">Facebook</button>
+    <button class="btn" data-net="x">X</button>
+   </div>
+   <p class="hint" id="shareNote" aria-live="polite">Each button downloads your photo and opens the site, ready for you to add it.</p>
   </div>
   <div class="grp">
    <div class="lab">Letter colour</div>
@@ -86,32 +102,14 @@ input[type=range]{width:100%;accent-color:var(--btn);height:28px}
 <footer class="band foot">Previous version: <a href="https://jeberhardt.github.io/dare-ring-filter/v1/">V1, spinning ring</a></footer>
 
 <style>
-.out{position:fixed;inset:0;background:#000f;display:grid;place-items:center;padding:16px;z-index:9;overflow:auto}
+.out{position:fixed;inset:0;background:#000d;display:grid;place-items:center;padding:16px;z-index:9}
 .out[hidden]{display:none}
 .out .box{display:grid;gap:12px;justify-items:center;max-width:100%}
-.out img{max-width:100%;max-height:min(74vh,calc(100dvh - 330px));border-radius:12px}
+.out img{max-width:100%;max-height:74vh;border-radius:12px}
 .out p{color:#fff;margin:0;text-align:center}
 .out .btn{color:#fff;border-color:#fff;background:transparent}
-.out .btn.primary{background:#fff;color:#161515;border-color:#fff}
-.out .acts{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;width:min(520px,100%)}
-.out .acts .btn{flex:1 1 140px}
-.out .soc{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;width:min(520px,100%)}
-.out .soc .btn{flex:1 1 90px;min-height:44px;padding:0 12px;font-size:15px}
-.out .lab{color:#ddd}
-.out .note{font-size:14px;color:#ddd;min-height:1.3em}
 </style>
-<div class="out" id="out" hidden role="dialog" aria-label="Your DARE photo"><div class="box"><img id="outImg" alt="Your DARE photo">
- <div class="acts"><button class="btn primary" id="share" hidden>Share photo</button><button class="btn" id="dl">Download</button></div>
- <div class="lab">Share to</div>
- <div class="soc">
-  <button class="btn" data-net="instagram">Instagram</button>
-  <button class="btn" data-net="tiktok">TikTok</button>
-  <button class="btn" data-net="whatsapp">WhatsApp</button>
-  <button class="btn" data-net="facebook">Facebook</button>
-  <button class="btn" data-net="x">X</button>
- </div>
- <p class="note" id="shareNote" aria-live="polite"></p>
- <button class="btn" id="done">Done</button></div></div>
+<div class="out" id="out" hidden><div class="box"><img id="outImg" alt="Your DARE photo"><p>Press and hold the image to save it (right-click on a computer).</p><button class="btn" id="done">Done</button></div></div>
 
 <script src="../selfie_segmentation.js"></script>
 <script>
@@ -235,28 +233,28 @@ $('colors').querySelectorAll('.sw').forEach(b=>b.onclick=()=>{st.color=b.dataset
 document.querySelectorAll('[data-k]').forEach(r=>r.oninput=()=>st[r.dataset.k]=+r.value);
 $('behind').onchange=e=>st.behind=e.target.checked;
 $('reset').onclick=()=>{Object.assign(st,DEF,{dx:0,dy:0});document.querySelectorAll('[data-k]').forEach(r=>r.value=DEF[r.dataset.k])};
-// Sharing. Phones get the system share menu with the photo attached (pick Instagram, TikTok, WhatsApp and so on there).
-// Where that isn't available (most computers), the photo downloads and the network's site opens so it can be attached.
-const SITE=location.origin+location.pathname, CAPTION='I showed up with DARE. Make yours:';
-const NETS={instagram:()=>'https://www.instagram.com/',tiktok:()=>'https://www.tiktok.com/upload',
- whatsapp:()=>'https://wa.me/?text='+encodeURIComponent(CAPTION+' '+SITE),
- facebook:()=>'https://www.facebook.com/sharer/sharer.php?u='+encodeURIComponent(SITE),
- x:()=>'https://x.com/intent/post?text='+encodeURIComponent(CAPTION)+'&url='+encodeURIComponent(SITE)};
+// Sharing. On a phone, one Share button opens the system share menu with the photo attached
+// (Instagram, TikTok, WhatsApp and the rest are all in that menu). On a computer, each network has
+// its own button: the photo downloads and the site opens so the photo can be added to a post.
+const SITE=location.origin+location.pathname.replace(/preview\/(index\.html)?$/,''), CAPTION='I showed up with DARE. Make yours:';
+const NETS={instagram:'https://www.instagram.com/',tiktok:'https://www.tiktok.com/upload',
+ whatsapp:'https://web.whatsapp.com/send?text='+encodeURIComponent(CAPTION+' '+SITE),
+ facebook:'https://www.facebook.com/sharer/sharer.php?u='+encodeURIComponent(SITE),
+ x:'https://x.com/intent/post?text='+encodeURIComponent(CAPTION)+'&url='+encodeURIComponent(SITE)};
 const NAMES={instagram:'Instagram',tiktok:'TikTok',whatsapp:'WhatsApp',facebook:'Facebook',x:'X'};
-let shot=null,shotURL='';
-const canShareFile=f=>{try{return !!(navigator.canShare&&navigator.canShare({files:[f]}))}catch{return false}};
 const note=t=>$('shareNote').textContent=t;
-function download(){if(!shot)return;const a=document.createElement('a');a.href=shotURL;a.download=shot.name;document.body.appendChild(a);a.click();a.remove()}
-async function nativeShare(){try{await navigator.share({files:[shot],title:'DARE',text:CAPTION+' '+SITE});note('')}catch(e){if(e.name!=='AbortError'){download();note('Sharing isn’t available here, so the photo was downloaded instead.')}}}
-$('save').onclick=()=>{if(live)snap();draw();note('');$('share').hidden=true;
- const url=cv.toDataURL('image/jpeg',.92);$('outImg').src=url;$('out').hidden=false;
- cv.toBlob(b=>{if(!b)return;shot=new File([b],'dare-photo.jpg',{type:'image/jpeg'});if(shotURL)URL.revokeObjectURL(shotURL);shotURL=URL.createObjectURL(b);$('share').hidden=!canShareFile(shot)},'image/jpeg',.92)};
-$('share').onclick=()=>shot&&nativeShare();
-$('dl').onclick=()=>{download();note('Photo downloaded.')};
-document.querySelectorAll('[data-net]').forEach(b=>b.onclick=()=>{if(!shot)return;const n=b.dataset.net;
- if(canShareFile(shot)){note('Choose '+NAMES[n]+' in the share menu.');nativeShare();return}
- const w=window.open(NETS[n](),'_blank','noopener');download();
- note(n==='instagram'||n==='tiktok'?'Photo downloaded. Upload it in '+NAMES[n]+'.':'Photo downloaded. Attach it to your '+NAMES[n]+' post.')});
+function capture(){if(live)snap();draw();const url=cv.toDataURL('image/jpeg',.92);
+ const bin=atob(url.split(',')[1]),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+ return {url,file:new File([u],'dare-photo.jpg',{type:'image/jpeg'})}}
+function download(f){const h=URL.createObjectURL(f),a=document.createElement('a');a.href=h;a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(h),4000)}
+const isPhone=navigator.userAgentData?.mobile??(/Android|iPhone|iPad|iPod|Mobi/i.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1));
+let canShare=false;try{canShare=!!navigator.canShare?.({files:[new File([new Uint8Array(1)],'t.jpg',{type:'image/jpeg'})]})}catch{}
+const phoneMode=isPhone&&canShare;
+$('share').hidden=!phoneMode;$('socials').hidden=phoneMode;$('save').closest('.row').classList.toggle('phone',phoneMode);
+$('save').onclick=()=>{$('outImg').src=capture().url;$('out').hidden=false};
+$('share').onclick=async()=>{const {file}=capture();try{await navigator.share({files:[file],title:'DARE',text:CAPTION+' '+SITE})}catch(e){if(e.name!=='AbortError'){download(file);status('Sharing didn’t work here, so the photo was downloaded instead.')}}};
+document.querySelectorAll('[data-net]').forEach(b=>b.onclick=()=>{const n=b.dataset.net;window.open(NETS[n],'_blank','noopener');download(capture().file);
+ note(n==='instagram'||n==='tiktok'?'Photo downloaded. Upload it in '+NAMES[n]+'.':'Photo downloaded. Add it to your '+NAMES[n]+' post.')});
 $('done').onclick=()=>$('out').hidden=true;
 $('cam').onclick=()=>startCam('user');
 $('snap').onclick=snap;
