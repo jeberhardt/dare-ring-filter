@@ -84,7 +84,7 @@ input[type=range]{width:100%;accent-color:var(--btn);height:28px}
     <button class="btn" data-net="facebook">Facebook</button>
     <button class="btn" data-net="x">X</button>
    </div>
-   <p class="hint" id="shareNote" aria-live="polite">Each button downloads your photo and opens the site, ready for you to add it.</p>
+   <p class="hint" id="shareNote" aria-live="polite">Each button copies your photo, downloads it, and opens the site. Paste the photo into your post.</p>
   </div>
   <div class="grp">
    <div class="lab">Letter colour</div>
@@ -236,11 +236,11 @@ $('reset').onclick=()=>{Object.assign(st,DEF,{dx:0,dy:0});document.querySelector
 // Sharing. On a phone, one Share button opens the system share menu with the photo attached
 // (Instagram, TikTok, WhatsApp and the rest are all in that menu). On a computer, each network has
 // its own button: the photo downloads and the site opens so the photo can be added to a post.
-const SITE=location.origin+location.pathname.replace(/preview\/(index\.html)?$/,''), CAPTION='I showed up with DARE. Make yours:';
+// Only the photo is shared: no link back to this page.
+const CAPTION='I showed up with DARE.';
 const NETS={instagram:'https://www.instagram.com/',tiktok:'https://www.tiktok.com/upload',
- whatsapp:'https://web.whatsapp.com/send?text='+encodeURIComponent(CAPTION+' '+SITE),
- facebook:'https://www.facebook.com/sharer/sharer.php?u='+encodeURIComponent(SITE),
- x:'https://x.com/intent/post?text='+encodeURIComponent(CAPTION)+'&url='+encodeURIComponent(SITE)};
+ whatsapp:'https://web.whatsapp.com/',facebook:'https://www.facebook.com/',
+ x:'https://x.com/intent/post?text='+encodeURIComponent(CAPTION)};
 const NAMES={instagram:'Instagram',tiktok:'TikTok',whatsapp:'WhatsApp',facebook:'Facebook',x:'X'};
 const note=t=>$('shareNote').textContent=t;
 function capture(){if(live)snap();draw();const url=cv.toDataURL('image/jpeg',.92);
@@ -252,9 +252,18 @@ let canShare=false;try{canShare=!!navigator.canShare?.({files:[new File([new Uin
 const phoneMode=isPhone&&canShare;
 $('share').hidden=!phoneMode;$('socials').hidden=phoneMode;$('save').closest('.row').classList.toggle('phone',phoneMode);
 $('save').onclick=()=>{$('outImg').src=capture().url;$('out').hidden=false};
-$('share').onclick=async()=>{const {file}=capture();try{await navigator.share({files:[file],title:'DARE',text:CAPTION+' '+SITE})}catch(e){if(e.name!=='AbortError'){download(file);status('Sharing didn’t work here, so the photo was downloaded instead.')}}};
-document.querySelectorAll('[data-net]').forEach(b=>b.onclick=()=>{const n=b.dataset.net;window.open(NETS[n],'_blank','noopener');download(capture().file);
- note(n==='instagram'||n==='tiktok'?'Photo downloaded. Upload it in '+NAMES[n]+'.':'Photo downloaded. Add it to your '+NAMES[n]+' post.')});
+$('share').onclick=async()=>{const {file}=capture();try{await navigator.share({files:[file],title:'DARE',text:CAPTION})}catch(e){if(e.name!=='AbortError'){download(file);status('Sharing didn’t work here, so the photo was downloaded instead.')}}};
+// Copy the photo to the clipboard first (the page must still have focus), then download it and open the site.
+const HOW={facebook:'click “What’s on your mind?” and paste',x:'paste it into the post',whatsapp:'open a chat and paste'};
+const PASTE=/Mac|iPhone|iPad/.test(navigator.platform)?'⌘V':'Ctrl+V';
+document.querySelectorAll('[data-net]').forEach(b=>b.onclick=async()=>{const n=b.dataset.net;const {file}=capture();
+ let copied=false;
+ if(HOW[n]&&navigator.clipboard?.write&&window.ClipboardItem){
+  try{await navigator.clipboard.write([new ClipboardItem({'image/png':new Promise(r=>cv.toBlob(r,'image/png'))})]);copied=true}catch{}}
+ download(file);
+ const w=window.open(NETS[n],'_blank');if(w)w.opener=null;
+ const tail=copied?'Photo copied. In '+NAMES[n]+', '+HOW[n].replace('paste','press '+PASTE+' to paste')+'. It’s also in your Downloads.':'Photo downloaded. In '+NAMES[n]+', add dare-photo.jpg from your Downloads.';
+ note(w?tail:NAMES[n]+' didn’t open (pop-up blocked?), so open it yourself. '+tail)});
 $('done').onclick=()=>$('out').hidden=true;
 $('cam').onclick=()=>startCam('user');
 $('snap').onclick=snap;
